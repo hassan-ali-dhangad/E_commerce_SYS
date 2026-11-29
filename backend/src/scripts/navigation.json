@@ -7,19 +7,20 @@
       "path": "/admin/dashboard",
       "description": "Overview of your ShopSphere store"
     },
-    {
-      "section": "CATALOG",
-      "name": "Products",
-      "icon": "ShoppingBag",
-      "path": "/admin/products",
-      "description": "Manage store products"
-    },
+
     {
       "section": "CATALOG",
       "name": "Categories",
       "icon": "Folder",
       "path": "/admin/categories",
       "description": "Manage product categories"
+    },
+    {
+      "section": "CATALOG",
+      "name": "Products",
+      "icon": "ShoppingBag",
+      "path": "/admin/products",
+      "description": "Manage store products"
     },
     {
       "section": "SALES",

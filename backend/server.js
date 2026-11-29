@@ -4,6 +4,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 
 import connectDB from "./src/config/db.js";
+import seed from "./src/scripts/seed.js"; // adjust path to match where your seed file lives
 
 // Routes
 import authRoutes from "./src/routes/authRoutes.js";
@@ -15,12 +16,6 @@ import roleRoutes from "./src/routes/roleRoutes.js";
 dotenv.config();
 
 const app = express();
-
-// =====================================================
-// DATABASE
-// =====================================================
-
-connectDB();
 
 // =====================================================
 // MIDDLEWARE
@@ -48,19 +43,10 @@ app.get("/", (req, res) => {
   });
 });
 
-// Auth
 app.use("/api/auth", authRoutes);
-
-// Categories
 app.use("/api/categories", categoryRoutes);
-
-// Pages
 app.use("/api/pages", pageRoutes);
-
-// Products
 app.use("/api/products", productRoutes);
-
-// Roles
 app.use("/api/roles", roleRoutes);
 
 // =====================================================
@@ -75,11 +61,29 @@ app.use((req, res) => {
 });
 
 // =====================================================
-// SERVER
+// STARTUP (DB + SEED + SERVER)
 // =====================================================
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+const startServer = async () => {
+  try {
+    await connectDB();
+
+    if (
+      process.env.RUN_SEED === "true" ||
+      process.env.NODE_ENV !== "production"
+    ) {
+      await seed();
+    }
+
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error("❌ Failed to start server:", error);
+    process.exit(1);
+  }
+};
+
+startServer();

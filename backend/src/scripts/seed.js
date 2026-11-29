@@ -47,17 +47,16 @@ const seedPages = async () => {
 
   const pages = [];
 
-    for (const pageData of navigation.pages) {
-      
+  for (const pageData of navigation.pages) {
     const data = {
-  section: pageData.section,
-  name: pageData.name,
-  icon: pageData.icon,
-  path: pageData.path,
-  description: pageData.description || "",
-  status: "active",
-  is_visible: "yes",
-};
+      section: pageData.section,
+      name: pageData.name,
+      icon: pageData.icon,
+      path: pageData.path,
+      description: pageData.description || "",
+      status: "active",
+      is_visible: "yes",
+    };
 
     let page = await Page.findOne({
       name: data.name,
@@ -149,7 +148,8 @@ const seedAdminUser = async (adminRole) => {
 
     return admin;
   }
-    const hashedPassword = await bcrypt.hash(password, 10);
+
+  const hashedPassword = await bcrypt.hash(password, 10);
 
   admin = await User.create({
     name: "Hassan Ali",
@@ -169,6 +169,14 @@ const seedAdminUser = async (adminRole) => {
 // =====================================================
 
 const seed = async () => {
+  const email = process.env.ADMIN_EMAIL || "admin@shopsphere.com";
+  const existingAdmin = await User.findOne({ email });
+
+  if (existingAdmin) {
+    console.log("✅ Seeding already done");
+    return null;
+  }
+
   console.log("\n🌱 Starting ShopSphere database seeding...\n");
 
   // 1. Pages
