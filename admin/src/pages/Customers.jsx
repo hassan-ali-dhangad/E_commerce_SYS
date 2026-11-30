@@ -2,8 +2,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Edit,
-  Eye,
+  Edit2,
   Filter,
   Loader2,
   Mail,
@@ -134,7 +133,7 @@ const Customers = () => {
   const [statusFilter, setStatusFilter] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
 
-  const customersPerPage = 6;
+  const customersPerPage = 5;
 
   const openCreateModal = () => {
     setModalMode("create");
@@ -187,8 +186,8 @@ const Customers = () => {
 
     setCustomers((prev) =>
       prev.map((item) =>
-        item.id === selectedCustomer.id ? { ...item, ...updatedData } : item,
-      ),
+        item.id === selectedCustomer.id ? { ...item, ...updatedData } : item
+      )
     );
   };
 
@@ -201,7 +200,7 @@ const Customers = () => {
       // TODO: Connect your delete customer API here if needed.
 
       setCustomers((prev) =>
-        prev.filter((item) => item.id !== customerToDelete.id),
+        prev.filter((item) => item.id !== customerToDelete.id)
       );
 
       toast.success("Customer deleted successfully!");
@@ -234,14 +233,14 @@ const Customers = () => {
 
   const totalPages = Math.max(
     1,
-    Math.ceil(filteredCustomers.length / customersPerPage),
+    Math.ceil(filteredCustomers.length / customersPerPage)
   );
 
   const startIndex = (currentPage - 1) * customersPerPage;
 
   const visibleCustomers = filteredCustomers.slice(
     startIndex,
-    startIndex + customersPerPage,
+    startIndex + customersPerPage
   );
 
   const handleSearch = (value) => {
@@ -255,9 +254,9 @@ const Customers = () => {
   };
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] flex-col overflow-hidden">
-      {/* Fixed Header */}
-      <div className="mb-6 flex shrink-0 flex-col justify-between gap-4 lg:flex-row lg:items-center">
+    <div>
+      {/* Header */}
+      <div className="mb-4 flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Customers</h1>
 
@@ -276,8 +275,8 @@ const Customers = () => {
         </button>
       </div>
 
-      {/* Non-Scrolling Summary */}
-      <div className="mb-6 grid shrink-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Summary */}
+      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryCard
           title="Total Customers"
           value="120"
@@ -307,8 +306,8 @@ const Customers = () => {
         />
       </div>
 
-      {/* Scrollable Customers Card */}
-      <div className="flex-1 overflow-y-auto rounded-xl border border-slate-200 bg-white">
+      {/* Customers Card */}
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         {/* Filters */}
         <div className="flex flex-col gap-3 border-b border-slate-200 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex w-full items-center gap-2 rounded-lg border border-slate-200 px-3 lg:max-w-md">
@@ -345,6 +344,7 @@ const Customers = () => {
                 className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
               />
             </div>
+
           </div>
         </div>
 
@@ -449,19 +449,11 @@ const Customers = () => {
                     <div className="flex justify-end gap-1">
                       <button
                         type="button"
-                        title="View customer"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-600"
-                      >
-                        <Eye size={17} />
-                      </button>
-
-                      <button
-                        type="button"
                         title="Edit customer"
                         onClick={() => openEditModal(customer)}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-600"
                       >
-                        <Edit size={16} />
+                        <Edit2 size={16} />
                       </button>
 
                       <button
@@ -532,7 +524,7 @@ const Customers = () => {
                   onClick={() => openEditModal(customer)}
                   className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
                 >
-                  <Edit size={14} />
+                  <Edit2 size={14} />
                   Edit
                 </button>
 
@@ -585,7 +577,7 @@ const Customers = () => {
               <span className="font-medium text-slate-600">
                 {Math.min(
                   startIndex + customersPerPage,
-                  filteredCustomers.length,
+                  filteredCustomers.length
                 )}
               </span>{" "}
               of{" "}
@@ -619,7 +611,7 @@ const Customers = () => {
                   >
                     {page}
                   </button>
-                ),
+                )
               )}
 
               <button
@@ -644,7 +636,9 @@ const Customers = () => {
         customer={selectedCustomer}
         onClose={closeModal}
         onSuccess={
-          modalMode === "create" ? handleCreateCustomer : handleUpdateCustomer
+          modalMode === "create"
+            ? handleCreateCustomer
+            : handleUpdateCustomer
         }
       />
 
@@ -713,18 +707,20 @@ const Customers = () => {
 /* Summary Card                     */
 /* -------------------------------- */
 
-const SummaryCard = ({ title, value, subtitle, icon }) => {
+const SummaryCard = ({ title, value, icon }) => {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5">
-      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+    <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs transition hover:border-slate-300">
+      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
         {icon}
       </div>
 
-      <p className="mt-4 text-2xl font-bold text-slate-900">{value}</p>
+      <p className="mt-2.5 text-xl font-bold tracking-tight text-slate-900">
+        {value}
+      </p>
 
-      <p className="mt-1 text-sm font-medium text-slate-700">{title}</p>
-
-      <p className="mt-1 text-xs text-slate-400">{subtitle}</p>
+      <p className="mt-0.5 text-xs font-medium text-slate-600">
+        {title}
+      </p>
     </div>
   );
 };

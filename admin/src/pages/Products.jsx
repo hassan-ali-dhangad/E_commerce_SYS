@@ -1,4 +1,13 @@
-import { Edit, Loader2, Plus, Search, Trash2 } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Edit,
+  Loader2,
+  PackageOpen,
+  Plus,
+  Search,
+  Trash2,
+} from "lucide-react";
 
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
@@ -16,6 +25,9 @@ const Products = () => {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [categories, setCategories] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const productsPerPage = 7;
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -117,6 +129,19 @@ const Products = () => {
 
   const handleModalSuccess = async () => {
     await loadProducts();
+    if (modalMode === "create") {
+      setCurrentPage(1);
+    }
+  };
+
+  const handleSearch = (value) => {
+    setSearch(value);
+    setCurrentPage(1);
+  };
+
+  const handleCategoryChange = (value) => {
+    setCategory(value);
+    setCurrentPage(1);
   };
 
   const filteredProducts = products.filter((product) => {
@@ -137,10 +162,25 @@ const Products = () => {
     return matchesSearch && matchesCategory;
   });
 
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredProducts.length / productsPerPage),
+  );
+
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const startIndex = (safeCurrentPage - 1) * productsPerPage;
+
+  const visibleProducts = filteredProducts.slice(
+    startIndex,
+    startIndex + productsPerPage,
+  );
+
+  const hasActiveFilters = search.trim() !== "" || category !== "All";
+
   return (
     <div>
       {/* Page Header */}
-      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <div className="mb-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             Products
@@ -163,21 +203,21 @@ const Products = () => {
       {/* Main Card container */}
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         {/* Filters */}
-        <div className="flex flex-col gap-3 border-b border-slate-200 p-4 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-3 border-b border-slate-200 p-3 md:flex-row md:items-center md:justify-between">
           <div className="flex h-10 w-full max-w-md items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3">
             <Search size={18} className="text-slate-400" />
             <input
               type="text"
               placeholder="Search products..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => handleSearch(e.target.value)}
               className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"
             />
           </div>
 
           <select
             value={category}
-            onChange={(e) => setCategory(e.target.value)}
+            onChange={(e) => handleCategoryChange(e.target.value)}
             className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-600 outline-none focus:border-indigo-500"
           >
             <option value="All">All Categories</option>
@@ -193,98 +233,208 @@ const Products = () => {
           </select>
         </div>
 
-        {/* Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[800px]">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70">
-                <th className="px-5 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                  Product
-                </th>
-                <th className="px-5 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                  Category
-                </th>
-                <th className="px-5 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                  Price
-                </th>
-                <th className="px-5 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                  Stock
-                </th>
-                <th className="px-5 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                  Status
-                </th>
-                <th className="px-5 py-3 text-right text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredProducts.map((product) => (
-                <tr
-                  key={product._id || product.id}
-                  className="border-b border-slate-100 last:border-0 hover:bg-slate-50/50"
-                >
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={product.image}
-                        alt={product.name}
-                        className="h-11 w-11 rounded-lg object-cover"
-                      />
-                      <div>
-                        <p className="text-sm font-semibold text-slate-800">
-                          {product.name}
-                        </p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-5 py-4 text-sm text-slate-600">
-                    {typeof product.category === "object"
-                      ? product.category?.name
-                      : product.category || "Uncategorized"}
-                  </td>
-                  <td className="px-5 py-4 text-sm font-semibold text-slate-800">
-                    ${Number(product.price).toFixed(2)}
-                  </td>
-                  <td className="px-5 py-4 text-sm font-medium text-slate-600">
-                    {product.quantity ?? 0}
-                  </td>
-                  <td className="px-5 py-4">
-                    <span
-                      className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${
-                        product.inStock
-                          ? "bg-green-50 text-green-600"
-                          : "bg-red-50 text-red-600"
-                      }`}
-                    >
-                      {product.inStock ? "In Stock" : "Out of Stock"}
-                    </span>
-                  </td>
-                  <td className="px-5 py-4">
-                    <div className="flex justify-end gap-1">
-                      <button
-                        type="button"
-                        onClick={() => handleEdit(product)}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-600"
-                        title="Edit"
-                      >
-                        <Edit size={16} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openDeleteModal(product)}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600"
-                        title="Delete"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  </td>
+        {/* Loading / Error / Empty / Table */}
+        {loading ? (
+          <div className="flex flex-col items-center justify-center px-5 py-16 text-center">
+            <Loader2 size={24} className="animate-spin text-indigo-600" />
+            <p className="mt-3 text-sm font-medium text-slate-500">
+              Loading products...
+            </p>
+          </div>
+        ) : error ? (
+          <div className="px-5 py-16 text-center">
+            <p className="text-sm font-semibold text-red-600">{error}</p>
+            <button
+              type="button"
+              onClick={loadProducts}
+              className="mt-4 inline-flex items-center justify-center rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              Try Again
+            </button>
+          </div>
+        ) : visibleProducts.length === 0 ? (
+          <div className="px-5 py-16 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100">
+              <PackageOpen size={20} className="text-slate-400" />
+            </div>
+            <h3 className="mt-4 text-sm font-semibold text-slate-800">
+              No product was found
+            </h3>
+            <p className="mt-1 text-xs text-slate-400">
+              {hasActiveFilters
+                ? "Try changing or clearing your search or category filter."
+                : "Click Add Product to create your first product."}
+            </p>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setCategory("All");
+                  setCurrentPage(1);
+                }}
+                className="mt-4 inline-flex items-center justify-center rounded-lg border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
+              >
+                Reset Filters
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[800px]">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50/70">
+                  <th className="px-5 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                    Product
+                  </th>
+                  <th className="px-5 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                    Category
+                  </th>
+                  <th className="px-5 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                    Price
+                  </th>
+                  <th className="px-5 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                    Stock
+                  </th>
+                  <th className="px-5 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                    Status
+                  </th>
+                  <th className="px-5 py-3 text-right text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                    Actions
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {visibleProducts.map((product) => (
+                  <tr
+                    key={product._id || product.id}
+                    className="border-b border-slate-100 last:border-0 hover:bg-slate-50/50"
+                  >
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={product.image}
+                          alt={product.name}
+                          className="h-11 w-11 rounded-lg object-cover"
+                        />
+                        <div>
+                          <p className="text-sm font-semibold text-slate-800">
+                            {product.name}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-sm text-slate-600">
+                      {typeof product.category === "object"
+                        ? product.category?.name
+                        : product.category || "Uncategorized"}
+                    </td>
+                    <td className="px-4 py-3 text-sm font-semibold text-slate-800">
+                      ${Number(product.price).toFixed(2)}
+                    </td>
+                    <td className="px-4 py-3 text-sm font-medium text-slate-600">
+                      {product.quantity ?? 0}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${
+                          product.inStock
+                            ? "bg-green-50 text-green-600"
+                            : "bg-red-50 text-red-600"
+                        }`}
+                      >
+                        {product.inStock ? "In Stock" : "Out of Stock"}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleEdit(product)}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-600"
+                          title="Edit"
+                        >
+                          <Edit size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openDeleteModal(product)}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+                          title="Delete"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Pagination */}
+        {!loading && !error && filteredProducts.length > 0 && (
+          <div className="flex flex-col gap-3 border-t border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-slate-400">
+              Showing{" "}
+              <span className="font-medium text-slate-600">
+                {startIndex + 1}
+              </span>{" "}
+              to{" "}
+              <span className="font-medium text-slate-600">
+                {Math.min(
+                  startIndex + productsPerPage,
+                  filteredProducts.length,
+                )}
+              </span>{" "}
+              of{" "}
+              <span className="font-medium text-slate-600">
+                {filteredProducts.length}
+              </span>{" "}
+              products
+            </p>
+
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                disabled={safeCurrentPage === 1}
+                onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronLeft size={16} />
+              </button>
+
+              {Array.from({ length: totalPages }, (_, index) => index + 1).map(
+                (page) => (
+                  <button
+                    key={page}
+                    type="button"
+                    onClick={() => setCurrentPage(page)}
+                    className={`h-8 w-8 rounded-lg text-xs font-medium transition ${
+                      safeCurrentPage === page
+                        ? "bg-indigo-600 text-white"
+                        : "text-slate-500 hover:bg-slate-100"
+                    }`}
+                  >
+                    {page}
+                  </button>
+                ),
+              )}
+
+              <button
+                type="button"
+                disabled={safeCurrentPage === totalPages}
+                onClick={() =>
+                  setCurrentPage((page) => Math.min(totalPages, page + 1))
+                }
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Product Modal Component */}
