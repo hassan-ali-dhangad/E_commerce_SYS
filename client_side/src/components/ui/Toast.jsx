@@ -1,23 +1,13 @@
 import { useNavigate } from 'react-router-dom';
-import Icon from '@/components/ui/Icon';
 import { ROUTES } from '@/constants/routes';
 import { useUI } from '@/hooks/useUI';
+import Icon from './Icon';
 
-/**
- * Floating status toast notification with a View Cart shortcut.
- */
 export default function Toast() {
+  const { toast, clearToast, closeDrawer } = useUI();
   const navigate = useNavigate();
-  const { toast, dismissToast, closeDrawer, setMegaMenuOpen } = useUI();
 
   if (!toast) return null;
-
-  const handleViewCart = () => {
-    dismissToast();
-    closeDrawer();
-    setMegaMenuOpen('');
-    navigate(ROUTES.CART);
-  };
 
   return (
     <div
@@ -28,7 +18,10 @@ export default function Toast() {
       {toast}
       <button
         type="button"
-        onClick={handleViewCart}
+        onClick={() => {
+          closeDrawer();
+          navigate(ROUTES.CART);
+        }}
         className="min-h-11 font-semibold text-green-800"
       >
         View cart
@@ -36,7 +29,7 @@ export default function Toast() {
       <button
         type="button"
         aria-label="Dismiss notification"
-        onClick={dismissToast}
+        onClick={clearToast}
         className="min-h-11"
       >
         <Icon name="close" />

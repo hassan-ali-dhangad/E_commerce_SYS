@@ -1,109 +1,79 @@
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import NavBar from '@/components/layout/NavBar';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Icon from '@/components/ui/Icon';
-import { SUGGESTED_SEARCHES } from '@/constants/config';
-import { getCategoryRoute, ROUTES } from '@/constants/routes';
-import { departments } from '@/data/categories';
+import { DEFAULT_SEARCH_SUGGESTIONS } from '@/constants/config';
+import { getCategoryPath, ROUTES } from '@/constants/routes';
 import { products } from '@/data/products';
 import { useCart } from '@/hooks/useCart';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useScrollPosition } from '@/hooks/useScrollPosition';
 import { useUI } from '@/hooks/useUI';
-import { resolveCategoryFromSlug } from '@/utils/slugify';
+import { cn } from '@/utils/cn';
 
-/**
- * Sticky storefront header with logo, location picker, search bar with suggestions, account, cart, and NavBar.
- */
 export default function Header() {
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const { slug } = useParams();
-
   const { count } = useCart();
   const {
-    megaMenuOpen,
-    setMegaMenuOpen,
+    headerRef,
+    desktop,
+    sidebarCollapsed,
+    toggleSidebar,
+    drawer,
     openDrawer,
     closeDrawer,
-    location,
-    query,
-    setQuery,
-    recentSearches,
-    recordSearch,
-    resetFilters,
     setAccountTab,
+    recentSearches,
+    addRecentSearch,
   } = useUI();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const scrollY = useScrollPosition();
+  const scrolled = scrollY > 30;
 
-  const scrolled = useScrollPosition(30);
+  const [query, setQuery] = useState('');
   const [suggest, setSuggest] = useState(false);
-  const [searchCategory, setSearchCategory] = useState('All categories');
   const debouncedQuery = useDebounce(query, 120);
 
-  const isListingRoute =
-    pathname === ROUTES.PRODUCTS || pathname.startsWith('/category/');
-
   useEffect(() => {
-    if (pathname.startsWith('/category/') && slug) {
-      const resolved = resolveCategoryFromSlug(slug);
-      if (resolved) setSearchCategory(resolved);
-    } else if (pathname === ROUTES.PRODUCTS) {
-      setSearchCategory('All categories');
-    }
-  }, [pathname, slug]);
-
-  const activeDepartment = isListingRoute
-    ? departments.find(
-        (d) => d.name === searchCategory || d.subs.includes(searchCategory),
-      )?.name
-    : undefined;
-
-  const suggestionItems = (
-    debouncedQuery
-      ? products
-          .filter((p) =>
-            p.name.toLowerCase().includes(debouncedQuery.toLowerCase()),
-          )
-          .map((p) => p.name)
-      : [...new Set([...recentSearches, ...SUGGESTED_SEARCHES])]
-  ).slice(0, 5);
-
-  const handleHomeClick = () => {
-    setQuery('');
-    setSuggest(false);
-    setMegaMenuOpen('');
-    closeDrawer();
-    navigate(ROUTES.HOME);
-  };
-
-  const handleBrowse = (categoryName) => {
-    resetFilters();
-    setSearchCategory(categoryName);
-    setMegaMenuOpen('');
-    setSuggest(false);
-    closeDrawer();
-    navigate(getCategoryRoute(categoryName));
-  };
+    const params = new URLSearchParams(location.search);
+    const urlQuery = params.get('q') || '';
+    setQuery(urlQuery);
+  }, [location.pathname, location.search]);
 
   const handleSearch = (text = query) => {
-    recordSearch(text);
     setSuggest(false);
-    setMegaMenuOpen('');
     closeDrawer();
-    navigate(getCategoryRoute(searchCategory));
+    addRecentSearch(text);
+    navigate(getCategoryPath('All categories', text));
   };
+
+  const suggestionSource = debouncedQuery
+    ? products
+        .filter((p) => p.name.toLowerCase().includes(debouncedQuery.toLowerCase()))
+        .map((p) => p.name)
+    : [...new Set([...recentSearches, ...DEFAULT_SEARCH_SUGGESTIONS])];
+
+  const hasMatches = debouncedQuery
+    ? products.some((p) => p.name.toLowerCase().includes(debouncedQuery.toLowerCase()))
+    : true;
 
   return (
     <header
-      className={`sticky top-0 z-40 bg-[#14532D] text-white transition-shadow ${
-        scrolled ? 'shadow-lg' : ''
-      }`}
+      ref={headerRef}
+      className={cn(
+        'sticky top-0 z-40 bg-[#14532D] text-white transition-shadow',
+        scrolled && 'shadow-lg',
+      )}
     >
-      <div className="mx-auto flex max-w-[1536px] flex-wrap items-center gap-x-3 gap-y-4 px-4 py-4 md:gap-x-4 lg:px-7 lg:py-5">
+      <div className="mx-auto flex max-w-[1536px] flex-wrap items-center gap-x-2 gap-y-3 px-4 py-3 md:gap-x-3 lg:px-7 lg:py-4">
         <button
           type="button"
           aria-label="Madino Supermarket home"
-          onClick={handleHomeClick}
+          onClick={() => {
+            setQuery('');
+            setSuggest(false);
+            closeDrawer();
+            navigate(ROUTES.HOME);
+          }}
           className="flex min-h-12 shrink-0 items-center gap-2.5 rounded-lg pr-2 text-left focus-visible:outline-yellow-300!"
         >
           <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#c7e9a5]/10 text-[#c7e9a5]">
@@ -119,74 +89,32 @@ export default function Header() {
           </span>
         </button>
 
-        <span
-          aria-hidden="true"
-          className="mx-1 hidden h-9 w-px shrink-0 bg-white/15 xl:block"
-        />
-
         <button
           type="button"
-          aria-label={`Change delivery location, currently ${location}`}
+          aria-label="All departments"
+          aria-expanded={desktop ? !sidebarCollapsed : drawer === 'categories'}
+          aria-controls="departments-sidebar"
           onClick={() => {
             setSuggest(false);
-            openDrawer('location');
+            if (desktop) {
+              toggleSidebar();
+            } else if (drawer === 'categories') {
+              closeDrawer();
+            } else {
+              openDrawer('categories');
+            }
           }}
-          className="hidden min-h-12 shrink-0 items-center gap-2 rounded-lg px-2 text-left hover:bg-white/10 focus-visible:outline-yellow-300! xl:flex"
+          className="order-first flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/10 text-sm font-semibold hover:bg-white/15 focus-visible:outline-yellow-300! md:order-none md:h-12 md:w-auto md:px-3"
         >
-          <Icon name="pin" className="h-5 w-5 text-green-100" />
-          <span>
-            <span className="block text-xs leading-5 text-green-100">
-              Deliver to
-            </span>
-            <strong className="flex max-w-32 items-center gap-1 text-sm font-semibold">
-              <span className="truncate">{location}</span>
-              <Icon name="chevron" className="h-3.5 w-3.5" />
-            </strong>
-          </span>
+          <Icon name="menu" />
+          <span className="hidden whitespace-nowrap lg:inline">All departments</span>
         </button>
 
         <div className="relative order-last flex h-[52px] w-full min-w-0 rounded-xl bg-white text-gray-900 shadow-sm ring-1 ring-white/15 focus-within:ring-2 focus-within:ring-[#FFD814] md:order-none md:flex-1">
-          <div className="relative my-2 hidden w-36 shrink-0 items-center border-r border-gray-200 lg:flex">
-            <select
-              aria-label="Search category"
-              value={searchCategory}
-              onChange={(e) => {
-                const nextCategory = e.target.value;
-                setSearchCategory(nextCategory);
-                resetFilters();
-                if (isListingRoute) {
-                  navigate(getCategoryRoute(nextCategory));
-                }
-              }}
-              className="h-full w-full appearance-none rounded-l-xl bg-white pl-4 pr-8 text-sm text-gray-700 outline-none"
-            >
-              <option>All categories</option>
-              {departments.map((d) => (
-                <optgroup key={d.name} label={d.name}>
-                  <option value={d.name}>{d.name}</option>
-                  {d.subs
-                    .filter((sub) => sub !== d.name && sub !== 'All deals')
-                    .map((sub) => (
-                      <option key={sub} value={sub}>
-                        {sub}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
-            <Icon
-              name="chevron"
-              className="pointer-events-none absolute right-3 h-3.5 w-3.5 text-gray-600"
-            />
-          </div>
-
           <input
             aria-label="Search all products"
             value={query}
-            onFocus={() => {
-              setSuggest(true);
-              setMegaMenuOpen('');
-            }}
+            onFocus={() => setSuggest(true)}
             onChange={(e) => {
               setQuery(e.target.value);
               setSuggest(true);
@@ -198,7 +126,6 @@ export default function Header() {
             placeholder="Search for anything at Madino..."
             className="w-full min-w-0 rounded-l-xl bg-transparent px-4 text-sm text-gray-900 placeholder:text-gray-600 focus-visible:outline-none! focus-visible:ring-0"
           />
-
           {query && (
             <button
               type="button"
@@ -212,7 +139,6 @@ export default function Header() {
               <Icon name="close" className="h-4 w-4" />
             </button>
           )}
-
           <button
             type="button"
             aria-label="Search products"
@@ -226,9 +152,7 @@ export default function Header() {
             <div className="absolute inset-x-0 top-[60px] z-[60] overflow-hidden rounded-xl border border-gray-200 bg-white text-gray-900 shadow-[0_16px_40px_-8px_rgba(0,0,0,0.2)]">
               <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-gray-600">
-                  {debouncedQuery
-                    ? 'Matching products'
-                    : 'Discover your next favorite'}
+                  {debouncedQuery ? 'Matching products' : 'Discover your next favorite'}
                 </span>
                 <button
                   type="button"
@@ -240,7 +164,7 @@ export default function Header() {
                 </button>
               </div>
               <div className="p-2">
-                {suggestionItems.map((text) => (
+                {suggestionSource.slice(0, 5).map((text) => (
                   <button
                     key={text}
                     type="button"
@@ -252,14 +176,11 @@ export default function Header() {
                     <Icon name="arrow" className="h-4 w-4 text-green-800" />
                   </button>
                 ))}
-                {debouncedQuery &&
-                  !products.some((p) =>
-                    p.name.toLowerCase().includes(debouncedQuery.toLowerCase()),
-                  ) && (
-                    <p className="px-3 py-5 text-sm text-gray-600">
-                      No suggestions yet. Press Enter to search the store.
-                    </p>
-                  )}
+                {debouncedQuery && !hasMatches && (
+                  <p className="px-3 py-5 text-sm text-gray-600">
+                    No suggestions yet. Press Enter to search the store.
+                  </p>
+                )}
               </div>
               <div className="border-t border-gray-100 bg-gray-50 px-5 py-3 text-xs text-gray-600">
                 Groceries, fashion, home and everything in between.
@@ -273,22 +194,17 @@ export default function Header() {
             type="button"
             aria-label="Your account"
             onClick={() => {
-              setAccountTab('Profile');
               setSuggest(false);
-              setMegaMenuOpen('');
               closeDrawer();
               navigate(ROUTES.ACCOUNT);
             }}
-            className="flex min-h-12 items-center gap-2.5 rounded-lg px-2 text-left hover:bg-white/10 focus-visible:outline-yellow-300! lg:px-3"
+            className="hidden min-h-12 items-center gap-2 rounded-lg px-2 text-left hover:bg-white/10 focus-visible:outline-yellow-300! md:flex"
           >
             <Icon name="user" className="h-[22px] w-[22px]" />
             <span className="hidden lg:block">
-              <span className="block text-xs leading-5 text-green-100">
-                Welcome to Madino
-              </span>
+              <span className="block text-xs leading-5 text-green-100">Welcome to Madino</span>
               <strong className="flex items-center gap-1 text-sm font-semibold">
                 Your account
-                <Icon name="chevron" className="h-3.5 w-3.5" />
               </strong>
             </span>
           </button>
@@ -296,17 +212,14 @@ export default function Header() {
           <button
             type="button"
             onClick={() => {
-              setAccountTab('Orders');
               setSuggest(false);
-              setMegaMenuOpen('');
               closeDrawer();
+              setAccountTab('Orders');
               navigate(ROUTES.ACCOUNT);
             }}
-            className="hidden min-h-12 rounded-lg px-3 text-left hover:bg-white/10 focus-visible:outline-yellow-300! xl:block"
+            className="hidden min-h-12 rounded-lg px-2 text-left hover:bg-white/10 focus-visible:outline-yellow-300! lg:block"
           >
-            <span className="block text-xs leading-5 text-green-100">
-              Track &amp; manage
-            </span>
+            <span className="block text-xs leading-5 text-green-100">Track &amp; manage</span>
             <strong className="block text-sm font-semibold">Your orders</strong>
           </button>
 
@@ -331,22 +244,12 @@ export default function Header() {
               </span>
             </span>
             <span className="hidden text-left lg:block">
-              <span className="block text-xs leading-5 text-green-100">
-                Your basket
-              </span>
+              <span className="block text-xs leading-5 text-green-100">Your basket</span>
               <strong className="block text-sm font-semibold">Cart</strong>
             </span>
           </button>
         </div>
       </div>
-
-      <NavBar
-        active={activeDepartment}
-        opened={megaMenuOpen}
-        onOpen={setMegaMenuOpen}
-        onBrowse={handleBrowse}
-        onAll={() => openDrawer('categories')}
-      />
     </header>
   );
 }

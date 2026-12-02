@@ -1,4 +1,4 @@
-import { toSlug } from '@/utils/slugify';
+import { slugify } from '@/utils/slugify';
 
 export const ROUTES = {
   HOME: '/',
@@ -12,22 +12,25 @@ export const ROUTES = {
 };
 
 /**
- * Build a category listing route path from a category or department name.
- * @param {string} categoryName
+ * Build a listing URL for a category/department and optional search query.
+ * @param {string} [categoryName]
+ * @param {string} [query]
  * @returns {string}
  */
-export function getCategoryRoute(categoryName) {
-  if (!categoryName || categoryName === 'All categories') {
-    return ROUTES.PRODUCTS;
-  }
-  return `/category/${toSlug(categoryName)}`;
+export function getCategoryPath(categoryName = 'All categories', query = '') {
+  const basePath =
+    !categoryName || categoryName === 'All categories'
+      ? ROUTES.PRODUCTS
+      : `/category/${slugify(categoryName)}`;
+  if (!query) return basePath;
+  return `${basePath}?q=${encodeURIComponent(query)}`;
 }
 
 /**
- * Build a product detail route path from a product ID.
- * @param {number|string} id
+ * Build a product detail route path.
+ * @param {number | string} id
  * @returns {string}
  */
-export function getProductRoute(id) {
+export function getProductPath(id) {
   return `/product/${id}`;
 }

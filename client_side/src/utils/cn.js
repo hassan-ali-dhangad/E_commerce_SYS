@@ -1,8 +1,8 @@
 /**
- * Combine conditional CSS class names into a single space-separated string.
- * @param {...(string|false|null|undefined)} classes
+ * Merge conditional CSS class names cleanly.
+ * @param {...(string | false | null | undefined | Array)} classes
  * @returns {string}
  */
 export function cn(...classes) {
-  return classes.filter(Boolean).join(' ');
+  return classes.flat().filter(Boolean).join(' ');
 }

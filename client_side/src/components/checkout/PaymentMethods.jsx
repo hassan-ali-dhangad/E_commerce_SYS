@@ -1,26 +1,20 @@
 import { PAYMENT_METHODS } from '@/constants/config';
-import { useUI } from '@/hooks/useUI';
 
-/**
- * Step 3 checkout payment method radio list.
- */
-export default function PaymentMethods() {
-  const { paymentMethod, setPaymentMethod } = useUI();
-
+export default function PaymentMethods({ payment, onChange }) {
   return (
     <>
       <div className="space-y-3">
-        {PAYMENT_METHODS.map((method) => (
+        {PAYMENT_METHODS.map((option) => (
           <label
-            key={method}
+            key={option}
             className="flex min-h-14 items-center gap-3 rounded-lg border border-gray-200 p-4 text-sm"
           >
             <input
               type="radio"
-              checked={paymentMethod === method}
-              onChange={() => setPaymentMethod(method)}
+              checked={payment === option}
+              onChange={() => onChange(option)}
             />
-            {method}
+            {option}
           </label>
         ))}
       </div>

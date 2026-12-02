@@ -5,37 +5,35 @@ import {
 } from '@/constants/config';
 
 /**
- * Calculate cart totals, delivery fee, discount, and free-delivery progress.
+ * Compute cart totals, discount amount, delivery fee, and free delivery progress.
  * @param {number} subtotal
- * @param {boolean} discountApplied
+ * @param {boolean} hasDiscount
  * @returns {{
- *   subtotal: number,
  *   discountAmount: number,
  *   deliveryFee: number,
  *   total: number,
- *   hasFreeDelivery: boolean,
- *   freeDeliveryRemaining: number,
- *   freeDeliveryProgress: number
+ *   remainingForFreeDelivery: number,
+ *   freeDeliveryProgress: number,
+ *   hasFreeDelivery: boolean
  * }}
  */
-export function calculateCartTotals(subtotal, discountApplied) {
-  const discountAmount = discountApplied ? subtotal * PROMO_DISCOUNT_RATE : 0;
+export function calculateCartTotals(subtotal, hasDiscount) {
   const hasFreeDelivery = subtotal >= FREE_DELIVERY_THRESHOLD;
   const deliveryFee = hasFreeDelivery ? 0 : DELIVERY_FEE;
-  const total = subtotal * (discountApplied ? 1 - PROMO_DISCOUNT_RATE : 1) + deliveryFee;
-  const freeDeliveryRemaining = Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal);
+  const discountAmount = hasDiscount ? subtotal * PROMO_DISCOUNT_RATE : 0;
+  const total = subtotal * (hasDiscount ? 1 - PROMO_DISCOUNT_RATE : 1) + deliveryFee;
+  const remainingForFreeDelivery = Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal);
   const freeDeliveryProgress = Math.min(
     100,
-    (subtotal / FREE_DELIVERY_THRESHOLD) * 100,
+    Math.round((subtotal / FREE_DELIVERY_THRESHOLD) * 100),
   );
 
   return {
-    subtotal,
     discountAmount,
     deliveryFee,
     total,
-    hasFreeDelivery,
-    freeDeliveryRemaining,
+    remainingForFreeDelivery,
     freeDeliveryProgress,
+    hasFreeDelivery,
   };
 }

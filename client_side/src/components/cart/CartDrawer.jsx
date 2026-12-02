@@ -1,58 +1,48 @@
 import { useNavigate } from 'react-router-dom';
-import CartItem from '@/components/cart/CartItem';
 import Button from '@/components/ui/Button';
 import Icon from '@/components/ui/Icon';
 import Modal from '@/components/ui/Modal';
 import { ROUTES } from '@/constants/routes';
 import { useCart } from '@/hooks/useCart';
 import { useUI } from '@/hooks/useUI';
-import { formatPrice } from '@/utils/formatPrice';
+import { money } from '@/utils/formatPrice';
+import CartItem from './CartItem';
 
-/**
- * Slide-over mini cart drawer.
- */
 export default function CartDrawer() {
+  const { cartItems, count, subtotal } = useCart();
+  const { closeDrawer, setCheckoutStep } = useUI();
   const navigate = useNavigate();
-  const { cartProducts, count, subtotal } = useCart();
-  const { drawer, closeDrawer, setCheckoutStep, resetFilters } = useUI();
 
-  const navigateAndClose = (path) => {
+  const handleNavigate = (path) => {
     closeDrawer();
     navigate(path);
   };
 
   return (
-    <Modal
-      open={drawer === 'cart'}
-      title={`Your basket (${count})`}
-      side="right"
-      onClose={closeDrawer}
-    >
-      {count > 0 ? (
+    <Modal title={`Your basket (${count})`} titleId="drawer-title" onClose={closeDrawer}>
+      {count ? (
         <>
           <div className="flex-1">
-            {cartProducts.map((product) => (
-              <CartItem key={product.id} product={product} />
+            {cartItems.map(({ product, quantity }) => (
+              <CartItem key={product.id} product={product} quantity={quantity} />
             ))}
           </div>
           <div className="mt-6 border-t border-gray-200 pt-5">
             <p className="mb-5 flex justify-between font-semibold">
               <span>Subtotal ({count} items)</span>
-              <span>{formatPrice(subtotal)}</span>
+              <span>{money(subtotal)}</span>
             </p>
             <Button
-              variant="softYellow"
-              className="w-full"
-              onClick={() => navigateAndClose(ROUTES.CART)}
+              className="w-full bg-yellow-300"
+              onClick={() => handleNavigate(ROUTES.CART)}
             >
               View cart
             </Button>
             <Button
-              variant="amber"
-              className="mt-3 w-full"
+              className="mt-3 w-full bg-[#FFA41C]"
               onClick={() => {
                 setCheckoutStep(0);
-                navigateAndClose(ROUTES.CHECKOUT);
+                handleNavigate(ROUTES.CHECKOUT);
               }}
             >
               Checkout
@@ -62,15 +52,10 @@ export default function CartDrawer() {
       ) : (
         <div className="py-16 text-center">
           <Icon name="basket" className="mx-auto h-16 w-16 text-green-800" />
-          <h3 className="my-5 text-xl font-semibold">
-            Good things start with an empty basket
-          </h3>
+          <h3 className="my-5 text-xl font-semibold">Good things start with an empty basket</h3>
           <Button
-            variant="softYellow"
-            onClick={() => {
-              resetFilters();
-              navigateAndClose(ROUTES.PRODUCTS);
-            }}
+            className="bg-yellow-300"
+            onClick={() => handleNavigate(ROUTES.PRODUCTS)}
           >
             Start shopping
           </Button>

@@ -1,5 +1,6 @@
-import { departments, groceryCategories } from '@/data/categories';
-import { formatPrice } from '@/utils/formatPrice';
+import { money } from '@/utils/formatPrice';
+import { departments, groceryCategories } from './categories';
+import imageAssets from './product-image-assets.json';
 
 /**
  * @typedef {Object} Product
@@ -16,6 +17,7 @@ import { formatPrice } from '@/utils/formatPrice';
  * @property {string[]} [details]
  */
 
+/** @type {Product[]} */
 export const groceryProducts = [
   { id: 1, name: 'Fresh Cavendish Bananas', category: 'Fruits & Vegetables', price: 1.99, unit: '1 kg', image: 'photo-1571771894821-ce9b6c11b08e', tag: 'Best seller' },
   { id: 2, name: 'Fresh Red Tomatoes', category: 'Fruits & Vegetables', price: 2.49, unit: '1 kg', image: 'photo-1546094096-0df4bcaaa337', tag: 'Fresh' },
@@ -86,6 +88,8 @@ const subImages = {
   Toys: 'photo-1558877385-81a1c48ab7b1',
 };
 
+const familyImages = imageAssets;
+
 const catalog = departments
   .filter((d) => d.name !== 'Deals')
   .flatMap((d, di) =>
@@ -98,6 +102,7 @@ const catalog = departments
             const tech = d.name === 'Electronics';
             const furniture = d.name === 'Furniture';
             const grocery = d.name === 'Groceries';
+
             const editions = fashion
               ? ['Sand', 'Black', 'Sage']
               : tech
@@ -107,6 +112,7 @@ const catalog = departments
                   : grocery
                     ? ['Classic', 'Organic', 'Family Pack']
                     : ['Classic', 'Premium', 'Value Set'];
+
             const base = tech
               ? [249, 549, 329, 49, 79, 299, 12][si]
               : furniture
@@ -116,31 +122,47 @@ const catalog = departments
                   : grocery
                     ? [2.49, 4.99, 3.29, 5.49][ni]
                     : 14.99 + ni * 9;
+
             const price = Number((base * (1 + v * 0.3)).toFixed(2));
-            const brand = (fashion
-              ? ['Madino Studio', 'Everyday Co.', 'Linen House']
-              : tech
-                ? sub === 'Phones'
-                  ? ['Samsung', 'Google', 'Apple', 'Xiaomi']
-                  : sub === 'Laptops'
-                    ? ['Lenovo', 'Dell', 'ASUS', 'Acer']
-                    : ['Madino Tech', 'Soundcore', 'Everyday Tech']
-                : furniture
-                  ? ['Nordic Living', 'Casa', 'Oak & Co.']
-                  : ['Madino Select', 'Nature’s Best', 'Everyday'])[
-              tech && (sub === 'Phones' || sub === 'Laptops') ? ni : v
-            ];
+            const brand = (
+              fashion
+                ? ['Madino Studio', 'Everyday Co.', 'Linen House']
+                : tech
+                  ? sub === 'Phones'
+                    ? ['Samsung', 'Google', 'Apple', 'Xiaomi']
+                    : sub === 'Laptops'
+                      ? ['Lenovo', 'Dell', 'ASUS', 'Acer']
+                      : ['Madino Tech', 'Soundcore', 'Everyday Tech']
+                  : furniture
+                    ? ['Nordic Living', 'Casa', 'Oak & Co.']
+                    : ['Madino Select', 'Nature’s Best', 'Everyday']
+            )[tech && (sub === 'Phones' || sub === 'Laptops') ? ni : v];
+
             const unit = grocery
               ? ['500 g', '1 kg', '2 kg'][v]
               : tech
                 ? ['Standard edition', 'Enhanced edition', 'Premium edition'][v]
                 : fashion
-                  ? 'Sizes XS – XXL'
+                  ? sub === 'Kids'
+                    ? 'Ages 2–12 years'
+                    : sub === 'Shoes'
+                      ? 'Sizes 36–44'
+                      : 'Sizes XS–XXL'
                   : furniture
                     ? 'Assembly included'
                     : '1 pack';
+
             const attributes = fashion
-              ? { Brand: brand, Size: ['S', 'M', 'L'][v], Color: editions[v] }
+              ? {
+                  Brand: brand,
+                  Size:
+                    sub === 'Kids'
+                      ? ['2-3Y', '4-5Y', '6-7Y'][v]
+                      : sub === 'Shoes'
+                        ? ['38', '40', '42'][v]
+                        : ['S', 'M', 'L'][v],
+                  Color: editions[v],
+                }
               : tech
                 ? {
                     Brand: brand,
@@ -148,29 +170,34 @@ const catalog = departments
                     Storage: ['128 GB', '256 GB', '512 GB'][v],
                   }
                 : furniture
-                  ? { Material: ['Solid oak', 'Walnut wood', 'Upholstered fabric'][v] }
+                  ? {
+                      Material: ['Solid oak', 'Walnut wood', 'Upholstered fabric'][v],
+                      Color: ['Natural', 'Walnut', 'Ivory'][v],
+                    }
                   : { Brand: brand };
 
             const specificImage =
+              familyImages[name]?.images[v % familyImages[name].images.length] ||
               subImages[sub] ||
               (tech
-                ? productImages.Electronics[
-                    si === 0 ? 0 : si === 1 ? 1 : si === 2 ? 3 : 2
-                  ]
+                ? productImages.Electronics[si === 0 ? 0 : si === 1 ? 1 : si === 2 ? 3 : 2]
                 : furniture
                   ? productImages.Furniture[Math.min(si, 3)]
                   : fashion
                     ? productImages.Clothes[sub === 'Shoes' ? 3 : ni % 3]
                     : grocery
-                      ? groceryCategories.find((c) => c[0] === sub)?.[2] ||
-                        groceryProducts[ni].image
+                      ? groceryCategories.find((c) => c[0] === sub)?.[2] || groceryProducts[ni].image
                       : d.image);
 
             const details = fashion
               ? [
                   'Soft, breathable fabric with a comfortable fit',
                   `Color: ${editions[v]}`,
-                  'Available sizes: XS, S, M, L, XL, XXL',
+                  sub === 'Kids'
+                    ? 'Age sizes: 2-3Y, 4-5Y, 6-7Y, 8-9Y, 10-12Y'
+                    : sub === 'Shoes'
+                      ? 'EU sizes: 36, 37, 38, 39, 40, 41, 42, 43, 44'
+                      : 'Available sizes: XS, S, M, L, XL, XXL',
                   'Machine wash cold; easy 14-day returns',
                 ]
               : tech
@@ -179,49 +206,28 @@ const catalog = departments
                     ...(sub === 'Phones' || sub === 'Laptops'
                       ? [`Memory: ${attributes.RAM} · Storage: ${attributes.Storage}`]
                       : sub === 'TVs'
-                        ? [
-                            `${[43, 50, 55][v]}-inch display · Smart streaming apps`,
-                            'HDMI and Wi-Fi connectivity',
-                          ]
+                        ? [`${[43, 50, 55][v]}-inch display · Smart streaming apps`, 'HDMI and Wi-Fi connectivity']
                         : sub === 'Headphones'
-                          ? [
-                              'Bluetooth 5.3 · USB-C charging',
-                              'Up to 30 hours battery life',
-                            ]
+                          ? ['Bluetooth 5.3 · USB-C charging', 'Up to 30 hours battery life']
                           : sub === 'Smart Watches'
-                            ? [
-                                'Heart rate and activity tracking',
-                                'Water resistant · iOS and Android compatible',
-                              ]
+                            ? ['Heart rate and activity tracking', 'Water resistant · iOS and Android compatible']
                             : sub === 'Cameras'
-                              ? [
-                                  '24 MP sensor · Full HD video',
-                                  'Rechargeable battery and strap included',
-                                ]
-                              : [
-                                  'USB-C compatible · overcharge protection',
-                                  '12-month cable replacement cover',
-                                ]),
+                              ? ['24 MP sensor · Full HD video', 'Rechargeable battery and strap included']
+                              : ['USB-C compatible · overcharge protection', '12-month cable replacement cover']),
                     '12-month manufacturer warranty',
                     'Quality tested and securely packaged',
                   ]
                 : furniture
                   ? [
                       `Material: ${attributes.Material}`,
-                      `Dimensions: ${
-                        si === 0
-                          ? '210 × 90 × 85'
-                          : si === 1
-                            ? '200 × 160 × 95'
-                            : '120 × 60 × 75'
-                      } cm`,
+                      `Dimensions: ${si === 0 ? '210 × 90 × 85' : si === 1 ? '200 × 160 × 95' : '120 × 60 × 75'} cm`,
                       'Professional assembly included',
                       '1-year structural warranty',
                     ]
                   : grocery
                     ? [
                         `Pack weight: ${unit}`,
-                        `${formatPrice(price)} per ${unit}`,
+                        `${money(price)} per ${unit}`,
                         'Quality checked before delivery',
                         'Check packaging for allergens and storage instructions',
                       ]
@@ -234,16 +240,13 @@ const catalog = departments
 
             return {
               id: 100 + di * 1000 + si * 20 + ni * 3 + v,
-              name: `${name} — ${editions[v]}`,
+              name: `${familyImages[name]?.title || name} — ${editions[v]}`,
               category: sub,
               department: d.name,
               price,
               unit,
               image: specificImage,
-              tag:
-                v === 1 && grocery
-                  ? 'Organic'
-                  : ['Best seller', 'New arrival', 'Great value'][v],
+              tag: v === 1 && grocery ? 'Organic' : ['Best seller', 'New arrival', 'Great value'][v],
               brand,
               attributes,
               details,
@@ -260,43 +263,18 @@ export const products = [
 ];
 
 /**
- * Find a product by its numeric or string ID.
- * @param {number|string} id
- * @returns {Product|undefined}
- */
-export function getProductById(id) {
-  return products.find((p) => p.id === Number(id));
-}
-
-/**
- * Filter products by department/category name.
- * @param {string} category
+ * Resolve products for a carousel row by group or purchased history.
+ * @param {Object} options
+ * @param {string} options.title
+ * @param {string} [options.group]
+ * @param {number[]} [options.purchased]
  * @returns {Product[]}
  */
-export function getProductsByCategory(category) {
-  return products.filter(
-    (p) =>
-      category === 'All categories' ||
-      category === 'Deals' ||
-      p.category === category ||
-      p.department === category,
-  );
-}
-
-/**
- * Build a curated row of products for carousels.
- * @param {{ group?: string, title: string, purchasedIds?: number[] }} options
- * @returns {Product[]}
- */
-export function getCollectionRow({ group, title, purchasedIds = [] }) {
-  const collection = group
-    ? departments.find((d) => d.name === group)
-    : undefined;
+export function getProductRowItems({ title, group, purchased = [] }) {
+  const collection = group ? departments.find((d) => d.name === group) : undefined;
   const mixed = collection
     ? [0, 3, 6].flatMap((offset) =>
-        collection.subs
-          .map((sub) => products.filter((p) => p.category === sub)[offset])
-          .filter(Boolean),
+        collection.subs.map((sub) => products.filter((p) => p.category === sub)[offset]).filter(Boolean),
       )
     : [0, 1].flatMap((offset) =>
         departments
@@ -305,8 +283,7 @@ export function getCollectionRow({ group, title, purchasedIds = [] }) {
           .filter(Boolean),
       );
 
-  if (title === 'Buy it again' && purchasedIds.length) {
-    return products.filter((p) => purchasedIds.includes(p.id));
-  }
-  return mixed;
+  return title === 'Buy it again' && purchased.length
+    ? products.filter((p) => purchased.includes(p.id))
+    : mixed;
 }

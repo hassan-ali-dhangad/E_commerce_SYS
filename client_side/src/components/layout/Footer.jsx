@@ -1,16 +1,18 @@
 import { useNavigate } from 'react-router-dom';
-import Badge from '@/components/ui/Badge';
 import Icon from '@/components/ui/Icon';
-import { FOOTER_COLUMNS, PAYMENT_BADGES } from '@/constants/config';
+import { FOOTER_PAYMENT_BADGES } from '@/constants/config';
 import { ROUTES } from '@/constants/routes';
 import { useUI } from '@/hooks/useUI';
 
-/**
- * Back-to-top strip and dark green storefront footer.
- */
+const FOOTER_COLUMNS = [
+  ['Get to know us', 'About Madino', 'Our promise', 'Careers', 'Community'],
+  ['Shop with us', 'Fresh groceries', 'Today’s deals', 'Best sellers', 'New arrivals'],
+  ['Let us help you', 'Contact us', 'Delivery information', 'Returns & refunds', 'FAQs'],
+];
+
 export default function Footer() {
+  const { openDrawer, closeDrawer } = useUI();
   const navigate = useNavigate();
-  const { openDrawer, resetFilters } = useUI();
 
   return (
     <>
@@ -30,9 +32,7 @@ export default function Footer() {
                 <Icon name="basket" className="h-8 w-8 text-green-200" />
                 <strong className="font-heading text-3xl">madino.</strong>
               </div>
-              <p className="mt-4 text-sm text-green-100">
-                Fresh. Affordable. Delivered.
-              </p>
+              <p className="mt-4 text-sm text-green-100">Fresh. Affordable. Delivered.</p>
               <p className="mt-3 max-w-xs text-sm leading-6 text-green-100">
                 Your everyday online mall,
                 <br />
@@ -40,16 +40,16 @@ export default function Footer() {
               </p>
             </div>
 
-            {FOOTER_COLUMNS.map((column) => (
-              <div key={column.title}>
-                <h3 className="mb-3 text-sm font-semibold">{column.title}</h3>
-                {column.links.map((label) => (
+            {FOOTER_COLUMNS.map(([title, ...links]) => (
+              <div key={title}>
+                <h3 className="mb-3 text-sm font-semibold">{title}</h3>
+                {links.map((label) => (
                   <button
                     key={label}
                     type="button"
                     onClick={() => {
-                      if (column.type === 'shop') {
-                        resetFilters();
+                      if (title === 'Shop with us') {
+                        closeDrawer();
                         navigate(ROUTES.PRODUCTS);
                       } else {
                         openDrawer('support');
@@ -66,14 +66,16 @@ export default function Footer() {
 
           <div className="flex flex-wrap items-center justify-between gap-5 py-6">
             <p className="text-xs text-green-100">
-              © {new Date().getFullYear()} Madino Supermarket. All rights
-              reserved.
+              © {new Date().getFullYear()} Madino Supermarket. All rights reserved.
             </p>
             <div className="flex flex-wrap gap-2">
-              {PAYMENT_BADGES.map((badge) => (
-                <Badge key={badge} variant="payment">
+              {FOOTER_PAYMENT_BADGES.map((badge) => (
+                <span
+                  key={badge}
+                  className="rounded bg-white px-2 py-1 text-xs font-bold text-green-950"
+                >
                   {badge}
-                </Badge>
+                </span>
               ))}
             </div>
             <div className="flex gap-3">

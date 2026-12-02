@@ -1,160 +1,201 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import ProductFilters from '@/components/product/ProductFilters';
-import ProductGrid from '@/components/product/ProductGrid';
-import Button from '@/components/ui/Button';
-import Modal from '@/components/ui/Modal';
-import { SORT_OPTIONS } from '@/constants/config';
-import { ROUTES } from '@/constants/routes';
-import { getProductsByCategory } from '@/data/products';
-import { useUI } from '@/hooks/useUI';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import ListingProductCard from '@/components/product/ListingProductCard';
+import ProductFilters, {
+  createEmptyFilters,
+  FILTER_CONTROL_CLASS,
+} from '@/components/product/ProductFilters';
+import ProductQuickView from '@/components/product/ProductQuickView';
+import Icon from '@/components/ui/Icon';
+import Skeleton from '@/components/ui/Skeleton';
+import { getCategoryPath, getProductPath } from '@/constants/routes';
+import { departments, findDepartmentForCategory } from '@/data/categories';
+import { products } from '@/data/products';
+import { useCart } from '@/hooks/useCart';
+import { useWishlist } from '@/hooks/useWishlist';
+import { cn } from '@/utils/cn';
+import { ratingFor, saleFor, sizesFor } from '@/utils/productHelpers';
+import { resolveCategoryFromSlug } from '@/utils/slugify';
 
-/**
- * Product catalog listing page with sidebar/drawer filters, sorting, and pagination.
- * @param {{ initialCategory?: string }} props
- */
-export default function ProductListPage({
-  initialCategory = 'All categories',
-}) {
+export default function ProductListPage() {
+  const { slug } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const {
-    query,
-    setQuery,
-    sort,
-    setSort,
-    organicOnly,
-    maxPrice,
-    activeFilters,
-    resetFilters,
-    drawer,
-    openDrawer,
-    closeDrawer,
-  } = useUI();
 
-  const [page, setPage] = useState(1);
+  const { cart, updateQuantity } = useCart();
+  const { isSaved, toggleSaved } = useWishlist();
+
+  const category = resolveCategoryFromSlug(slug, departments);
+  const query = searchParams.get('q') || '';
+  const department = findDepartmentForCategory(category);
+
+  const [filters, setFilters] = useState(createEmptyFilters);
+  const [draft, setDraft] = useState(createEmptyFilters);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [sort, setSort] = useState('Featured');
+  const [list, setList] = useState(false);
+  const [limit, setLimit] = useState(12);
+  const [loading, setLoading] = useState(true);
+  const [quickProduct, setQuickProduct] = useState(null);
+  const [quickSize, setQuickSize] = useState('');
 
   useEffect(() => {
-    setPage(1);
-  }, [initialCategory, query]);
+    setFilters(createEmptyFilters());
+    setLimit(12);
+    setLoading(true);
+    const timer = setTimeout(() => setLoading(false), 350);
+    return () => clearTimeout(timer);
+  }, [category, query]);
 
-  const departmentProducts = useMemo(
-    () => getProductsByCategory(initialCategory),
-    [initialCategory],
+  useEffect(() => {
+    setLimit(12);
+  }, [filters, sort]);
+
+  const source = useMemo(
+    () =>
+      products.filter(
+        (p) =>
+          (category === 'All categories' ||
+            category === 'Deals' ||
+            p.category === category ||
+            p.department === category) &&
+          (!query || p.name.toLowerCase().includes(query.toLowerCase())),
+      ),
+    [category, query],
   );
 
-  const filtered = useMemo(() => {
-    const normalizedQuery = query.toLowerCase();
-    return departmentProducts
-      .filter(
-        (product) =>
-          (!query || product.name.toLowerCase().includes(normalizedQuery)) &&
-          (!organicOnly || product.tag === 'Organic') &&
-          product.price <= maxPrice &&
-          Object.entries(activeFilters).every(
-            ([key, value]) => !value || product.attributes?.[key] === value,
-          ),
-      )
-      .sort((a, b) => {
-        if (sort === 'Price: low to high') return a.price - b.price;
-        if (sort === 'Price: high to low') return b.price - a.price;
-        return a.id - b.id;
-      });
-  }, [departmentProducts, query, organicOnly, maxPrice, activeFilters, sort]);
+  const result = useMemo(
+    () =>
+      source
+        .filter(
+          (p) =>
+            Object.entries(filters.facets).every(
+              ([field, value]) =>
+                !value ||
+                (field === 'Size'
+                  ? sizesFor(p).includes(value)
+                  : (p.attributes?.[field] || p.brand || 'Madino Select') === value),
+            ) &&
+            (!filters.price || p.price <= Number(filters.price)) &&
+            (!filters.rating || ratingFor(p) >= Number(filters.rating)) &&
+            (!filters.sale || saleFor(p)),
+        )
+        .sort((a, b) =>
+          sort === 'Price: low to high'
+            ? a.price - b.price
+            : sort === 'Price: high to low'
+              ? b.price - a.price
+              : sort === 'Top rated'
+                ? ratingFor(b) - ratingFor(a)
+                : a.id - b.id,
+        ),
+    [source, filters, sort],
+  );
 
-  const handleClearAll = () => {
-    resetFilters();
-    setPage(1);
-    navigate(ROUTES.PRODUCTS);
+  const handleNavigateCategory = (nextCategory) => {
+    navigate(getCategoryPath(nextCategory));
   };
 
-  const heading = query
-    ? `Results for “${query}”`
-    : initialCategory === 'All categories'
-      ? 'Discover everything at Madino'
-      : initialCategory;
-
   return (
-    <>
-      <p className="mb-5 text-sm text-gray-600">
-        <button
-          type="button"
-          onClick={() => {
-            setQuery('');
-            navigate(ROUTES.HOME);
-          }}
-        >
-          Home
-        </button>{' '}
-        / Shop / {initialCategory}
-      </p>
+    <section className="@container min-w-0">
+      <ProductFilters
+        category={category}
+        query={query}
+        department={department}
+        source={source}
+        resultCount={result.length}
+        filters={filters}
+        setFilters={setFilters}
+        draft={draft}
+        setDraft={setDraft}
+        drawerOpen={drawerOpen}
+        setDrawerOpen={setDrawerOpen}
+        sort={sort}
+        setSort={setSort}
+        list={list}
+        setList={setList}
+        onNavigateCategory={handleNavigateCategory}
+      />
 
-      <div className="flex gap-6">
-        <aside className="hidden w-56 shrink-0 rounded-xl bg-white p-5 lg:block">
-          <ProductFilters
-            category={initialCategory}
-            onPageReset={() => setPage(1)}
-          />
-        </aside>
-
-        <section className="min-w-0 flex-1">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h1 className="font-heading text-2xl font-semibold">{heading}</h1>
-              <p className="mt-2 text-sm text-gray-600">
-                {filtered.length ? (page - 1) * 24 + 1 : 0}–
-                {Math.min(page * 24, filtered.length)} of {filtered.length}{' '}
-                products
-              </p>
-            </div>
-
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                className="lg:hidden"
-                onClick={() => openDrawer('filters')}
-              >
-                Filters
-              </Button>
-              <select
-                aria-label="Sort products"
-                className="min-h-11 rounded-lg border border-gray-300 bg-white px-3 text-sm"
-                value={sort}
-                onChange={(e) => setSort(e.target.value)}
-              >
-                {SORT_OPTIONS.map((option) => (
-                  <option key={option}>{option}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <ProductGrid
-            products={filtered}
-            page={page}
-            onPageChange={setPage}
-            onClearAll={handleClearAll}
-          />
-        </section>
+      <div
+        className={cn(
+          'grid items-stretch gap-3 md:gap-5',
+          list ? 'grid-cols-1' : 'grid-cols-2 @min-[640px]:grid-cols-3 @min-[1000px]:grid-cols-4',
+        )}
+      >
+        {loading ? (
+          <Skeleton count={8} />
+        ) : (
+          result.slice(0, limit).map((product) => (
+            <ListingProductCard
+              key={product.id}
+              product={product}
+              quantity={cart[product.id] || 0}
+              onChangeQuantity={(delta) => updateQuantity(product.id, delta)}
+              onView={() => navigate(getProductPath(product.id))}
+              onQuickView={() => {
+                setQuickProduct(product);
+                setQuickSize(sizesFor(product)[0]);
+              }}
+              list={list}
+              saved={isSaved(product.id)}
+              onToggleSave={() => toggleSaved(product.id)}
+            />
+          ))
+        )}
       </div>
 
-      <Modal
-        open={drawer === 'filters'}
-        title="Refine your shop"
-        side="left"
-        onClose={closeDrawer}
-      >
-        <ProductFilters
-          category={initialCategory}
-          onPageReset={() => setPage(1)}
-        />
-        <Button
-          variant="secondary"
-          className="mt-6"
-          onClick={closeDrawer}
-        >
-          Show {filtered.length} products
-        </Button>
-      </Modal>
-    </>
+      {!loading && !result.length && (
+        <div className="rounded-xl border border-gray-200 bg-white px-6 py-16 text-center">
+          <Icon name="search" className="mx-auto mb-4 h-10 w-10 text-green-800" />
+          <h2 className="text-2xl font-bold">No products found</h2>
+          <p className="my-4 text-sm text-gray-600">
+            Try removing a filter or explore another collection.
+          </p>
+          <button
+            type="button"
+            className={cn(FILTER_CONTROL_CLASS, 'bg-green-900! px-6 text-white!')}
+            onClick={() => {
+              setFilters(createEmptyFilters());
+              if (query) handleNavigateCategory(category);
+            }}
+          >
+            Clear filters
+          </button>
+        </div>
+      )}
+
+      {!loading && result.length > 0 && (
+        <div className="mt-8 text-center">
+          <p className="mb-4 text-sm text-gray-600">
+            Showing {Math.min(limit, result.length)} of {result.length} products
+          </p>
+          {limit < result.length && (
+            <button
+              type="button"
+              className={cn(FILTER_CONTROL_CLASS, 'min-w-48 border-green-800 text-green-900')}
+              onClick={() => setLimit((n) => n + 12)}
+            >
+              Load more products
+            </button>
+          )}
+        </div>
+      )}
+
+      <ProductQuickView
+        product={quickProduct}
+        size={quickSize}
+        onChangeSize={setQuickSize}
+        cartQuantity={quickProduct ? cart[quickProduct.id] || 0 : 0}
+        onAddToCart={() => quickProduct && updateQuantity(quickProduct.id, 1)}
+        onViewDetails={() => {
+          if (!quickProduct) return;
+          const id = quickProduct.id;
+          setQuickProduct(null);
+          navigate(getProductPath(id));
+        }}
+        onClose={() => setQuickProduct(null)}
+      />
+    </section>
   );
 }

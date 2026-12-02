@@ -1,13 +1,9 @@
 import Button from '@/components/ui/Button';
 import { useUI } from '@/hooks/useUI';
 
-/**
- * Account profile and saved delivery address preview form.
- * @param {{ tab: 'Profile'|'Addresses' }} props
- */
-export default function ProfileSettings({ tab }) {
+export default function ProfileSettings({ mode }) {
   const { showToast } = useUI();
-  const isAddresses = tab === 'Addresses';
+  const isAddresses = mode === 'Addresses';
   const fields = isAddresses
     ? ['Full name', 'Street address', 'City', 'Phone number']
     : ['Full name', 'Email address'];
@@ -35,7 +31,7 @@ export default function ProfileSettings({ tab }) {
           />
         </label>
       ))}
-      <Button type="submit" variant="softYellow">
+      <Button type="submit" className="bg-yellow-300">
         Save details
       </Button>
     </form>

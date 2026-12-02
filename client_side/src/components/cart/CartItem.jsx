@@ -1,45 +1,46 @@
 import { useNavigate } from 'react-router-dom';
-import ImageWithFallback from '@/components/ui/ImageWithFallback';
+import Image from '@/components/ui/Image';
 import QuantityStepper from '@/components/ui/QuantityStepper';
-import { getProductRoute } from '@/constants/routes';
+import { getProductPath } from '@/constants/routes';
 import { useCart } from '@/hooks/useCart';
 import { useUI } from '@/hooks/useUI';
-import { formatPrice, getImageUrl } from '@/utils/formatPrice';
+import { money } from '@/utils/formatPrice';
+import { photo } from '@/utils/productHelpers';
 
-/**
- * Single cart line item row with thumbnail, title, quantity stepper, and delete action.
- * @param {{ product: import('@/data/products').Product }} props
- */
-export default function CartItem({ product }) {
+export default function CartItem({ product, quantity }) {
+  const { updateQuantity, removeItem } = useCart();
+  const { closeDrawer } = useUI();
   const navigate = useNavigate();
-  const { cart, removeItem } = useCart();
-  const { closeDrawer, setMegaMenuOpen } = useUI();
 
-  const handleOpenProduct = () => {
+  const handleViewProduct = () => {
     closeDrawer();
-    setMegaMenuOpen('');
-    navigate(getProductRoute(product.id));
+    navigate(getProductPath(product.id));
   };
 
   return (
     <div className="flex gap-4 border-b border-gray-200 py-5">
-      <ImageWithFallback
-        src={getImageUrl(product.image, 200)}
-        alt={product.name}
+      <Image
         lazy
+        src={photo(product.image, 200)}
+        alt={product.name}
         className="h-24 w-24 rounded-lg object-cover"
       />
       <div className="min-w-0 flex-1">
         <button
           type="button"
           className="text-left text-sm font-semibold"
-          onClick={handleOpenProduct}
+          onClick={handleViewProduct}
         >
           {product.name}
         </button>
         <p className="my-1 text-xs text-green-800">In stock · {product.unit}</p>
         <div className="w-32">
-          <QuantityStepper product={product} />
+          <QuantityStepper
+            productName={product.name}
+            quantity={quantity}
+            onDecrement={() => updateQuantity(product.id, -1)}
+            onIncrement={() => updateQuantity(product.id, 1)}
+          />
         </div>
         <div className="mt-2 flex gap-4 text-sm text-green-800">
           <button type="button" onClick={() => removeItem(product.id)}>
@@ -47,9 +48,7 @@ export default function CartItem({ product }) {
           </button>
         </div>
       </div>
-      <strong className="text-sm">
-        {formatPrice(product.price * (cart[product.id] || 0))}
-      </strong>
+      <strong className="text-sm">{money(product.price * quantity)}</strong>
     </div>
   );
 }

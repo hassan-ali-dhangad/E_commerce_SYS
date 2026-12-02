@@ -1,29 +1,32 @@
 import { useEffect, useState } from 'react';
 
 /**
- * Persist a stateful value to localStorage safely.
+ * Persist React state in localStorage with safe JSON parsing.
  * @template T
  * @param {string} key
  * @param {T} initialValue
  * @returns {[T, import('react').Dispatch<import('react').SetStateAction<T>>]}
  */
 export function useLocalStorage(key, initialValue) {
-  const [storedValue, setStoredValue] = useState(() => {
+  const [value, setValue] = useState(() => {
     try {
-      const item = window.localStorage.getItem(key);
-      return item !== null ? JSON.parse(item) : initialValue;
+      const raw = localStorage.getItem(key);
+      if (raw !== null) {
+        return JSON.parse(raw);
+      }
     } catch {
-      return initialValue;
+      // Ignore storage access or parse errors in restricted environments
     }
+    return typeof initialValue === 'function' ? initialValue() : initialValue;
   });
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(key, JSON.stringify(storedValue));
+      localStorage.setItem(key, JSON.stringify(value));
     } catch {
-      // Ignore storage quota or private browsing errors
+      // Ignore storage write errors
     }
-  }, [key, storedValue]);
+  }, [key, value]);
 
-  return [storedValue, setStoredValue];
+  return [value, setValue];
 }

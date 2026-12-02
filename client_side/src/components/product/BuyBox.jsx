@@ -5,26 +5,17 @@ import QuantityStepper from '@/components/ui/QuantityStepper';
 import { ROUTES } from '@/constants/routes';
 import { useCart } from '@/hooks/useCart';
 import { useUI } from '@/hooks/useUI';
-import { formatPrice } from '@/utils/formatPrice';
+import { money } from '@/utils/formatPrice';
 
-/**
- * Sticky purchase box on the Product Detail page.
- * @param {{ product: import('@/data/products').Product }} props
- */
 export default function BuyBox({ product }) {
-  const navigate = useNavigate();
   const { cart, updateQuantity } = useCart();
-  const { location, setCheckoutStep, showToast } = useUI();
-
-  const handleAdd = () => {
-    updateQuantity(product.id, 1);
-    showToast('Added to cart');
-  };
+  const { location, setCheckoutStep } = useUI();
+  const navigate = useNavigate();
+  const quantity = cart[product.id] || 0;
 
   const handleBuyNow = () => {
-    if (!cart[product.id]) {
+    if (!quantity) {
       updateQuantity(product.id, 1);
-      showToast('Added to cart');
     }
     setCheckoutStep(0);
     navigate(ROUTES.CHECKOUT);
@@ -32,40 +23,38 @@ export default function BuyBox({ product }) {
 
   return (
     <div className="h-fit rounded-xl border border-gray-200 p-5 lg:sticky lg:top-44">
-      <strong className="text-2xl">{formatPrice(product.price)}</strong>
+      <strong className="text-2xl">{money(product.price)}</strong>
       <p className="mt-4 text-sm leading-6">
         Delivery to <strong>{location}</strong>
         <br />
         Today, 4:00 – 6:00 PM
       </p>
       <p className="my-4 text-sm font-semibold text-green-800">In stock</p>
-
-      {cart[product.id] ? (
-        <QuantityStepper product={product} />
+      {quantity ? (
+        <QuantityStepper
+          productName={product.name}
+          quantity={quantity}
+          onDecrement={() => updateQuantity(product.id, -1)}
+          onIncrement={() => updateQuantity(product.id, 1)}
+        />
       ) : (
         <Button
-          variant="yellow"
-          className="w-full rounded-full"
-          onClick={handleAdd}
+          className="w-full rounded-full bg-[#FFD814]"
+          onClick={() => updateQuantity(product.id, 1)}
         >
           Add to cart
         </Button>
       )}
-
       <Button
-        variant="amber"
-        className="mt-3 w-full rounded-full"
+        className="mt-3 w-full rounded-full bg-[#FFA41C]"
         onClick={handleBuyNow}
       >
         Buy now
       </Button>
-
       <p className="mt-5 flex items-center gap-2 text-xs text-gray-600">
         <Icon name="shield" /> Secure transaction
       </p>
-      <p className="mt-3 text-xs text-gray-600">
-        Sold and delivered by Madino Supermarket
-      </p>
+      <p className="mt-3 text-xs text-gray-600">Sold and delivered by Madino Supermarket</p>
     </div>
   );
 }

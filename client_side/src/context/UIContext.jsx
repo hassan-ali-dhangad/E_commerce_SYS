@@ -1,128 +1,149 @@
-import { createContext, useCallback, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useEffect, useRef, useState } from 'react';
 import {
-  DEFAULT_LOCATION,
-  DELIVERY_SLOTS,
-  MAX_PRICE_LIMIT,
-  PAYMENT_METHODS,
+  DEFAULT_DELIVERY_LOCATION,
+  DEFAULT_DELIVERY_SLOT,
+  DEFAULT_PAYMENT_METHOD,
+  STORAGE_KEYS,
 } from '@/constants/config';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 
 export const UIContext = createContext(null);
 
-/**
- * Provides global UI state: drawers, toasts, mega-menu, location, search, filters, and checkout progress.
- * @param {{ children: import('react').ReactNode }} props
- */
 export function UIProvider({ children }) {
   const [drawer, setDrawer] = useState('');
   const [toast, setToast] = useState('');
-  const [megaMenuOpen, setMegaMenuOpen] = useState('');
-  const [location, setLocation] = useState(DEFAULT_LOCATION);
-  const [query, setQuery] = useState('');
-  const [recentSearches, setRecentSearches] = useState([]);
-  const [sort, setSort] = useState('Featured');
-  const [organicOnly, setOrganicOnly] = useState(false);
-  const [maxPrice, setMaxPrice] = useState(MAX_PRICE_LIMIT);
-  const [activeFilters, setActiveFilters] = useState({});
-  const [checkoutStep, setCheckoutStep] = useState(0);
-  const [paymentMethod, setPaymentMethod] = useState(PAYMENT_METHODS[0]);
-  const [deliverySlot, setDeliverySlot] = useState(DELIVERY_SLOTS[0]);
+  const [desktop, setDesktop] = useState(() =>
+    window.matchMedia('(min-width: 1024px)').matches,
+  );
+  const [sidebarCollapsed, setSidebarCollapsed] = useLocalStorage(
+    STORAGE_KEYS.SIDEBAR_COLLAPSED,
+    false,
+  );
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [assistantPinned, setAssistantPinned] = useState(false);
+  const [assistantSeen, setAssistantSeen] = useLocalStorage(
+    STORAGE_KEYS.AI_SEEN,
+    false,
+  );
+  const [location, setLocation] = useState(DEFAULT_DELIVERY_LOCATION);
   const [accountTab, setAccountTab] = useState('Profile');
+  const [recentSearches, setRecentSearches] = useState([]);
+  const [paymentMethod, setPaymentMethod] = useState(DEFAULT_PAYMENT_METHOD);
+  const [deliverySlot, setDeliverySlot] = useState(DEFAULT_DELIVERY_SLOT);
+  const [checkoutStep, setCheckoutStep] = useState(0);
+  const [order, setOrder] = useState('');
+  const [purchased, setPurchased] = useLocalStorage(STORAGE_KEYS.PURCHASED, []);
+  const [headerHeight, setHeaderHeight] = useState(92);
+  const headerRef = useRef(null);
 
   useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(''), 3000);
-    return () => clearTimeout(timer);
+    const header = headerRef.current;
+    if (!header) return undefined;
+    const measure = () => setHeaderHeight(Math.ceil(header.getBoundingClientRect().height));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 1024px)');
+    const sync = () => {
+      setDesktop(media.matches);
+      setDrawer((current) => (current === 'categories' ? '' : current));
+    };
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const id = setTimeout(() => setToast(''), 3000);
+    return () => clearTimeout(id);
   }, [toast]);
 
-  const showToast = useCallback((message) => {
-    setToast(message);
+  const showToast = useCallback((message) => setToast(message), []);
+  const clearToast = useCallback(() => setToast(''), []);
+  const openDrawer = useCallback((name) => setDrawer(name), []);
+  const closeDrawer = useCallback(() => setDrawer(''), []);
+
+  const toggleSidebar = useCallback(() => {
+    setSidebarCollapsed((value) => !value);
+  }, [setSidebarCollapsed]);
+
+  const expandSidebar = useCallback(() => {
+    setSidebarCollapsed(false);
+  }, [setSidebarCollapsed]);
+
+  const toggleAssistant = useCallback(() => {
+    setAssistantOpen((open) => !open);
+    setAssistantSeen(true);
+  }, [setAssistantSeen]);
+
+  const closeAssistant = useCallback(() => {
+    setAssistantOpen(false);
   }, []);
 
-  const dismissToast = useCallback(() => {
-    setToast('');
+  const addRecentSearch = useCallback((term) => {
+    if (!term) return;
+    setRecentSearches((prev) => [term, ...prev.filter((x) => x !== term)].slice(0, 4));
   }, []);
 
-  const openDrawer = useCallback((name) => {
-    setMegaMenuOpen('');
-    setDrawer(name);
-  }, []);
-
-  const closeDrawer = useCallback(() => {
-    setDrawer('');
-  }, []);
-
-  const resetFilters = useCallback(() => {
-    setActiveFilters({});
-    setOrganicOnly(false);
-    setMaxPrice(MAX_PRICE_LIMIT);
-    setQuery('');
-  }, []);
-
-  const recordSearch = useCallback((text) => {
-    setQuery(text);
-    setRecentSearches((prev) =>
-      [text, ...prev.filter((item) => item !== text)].slice(0, 4),
-    );
-  }, []);
-
-  const value = useMemo(
-    () => ({
-      drawer,
-      setDrawer,
-      openDrawer,
-      closeDrawer,
-      toast,
-      showToast,
-      dismissToast,
-      megaMenuOpen,
-      setMegaMenuOpen,
-      location,
-      setLocation,
-      query,
-      setQuery,
-      recentSearches,
-      recordSearch,
-      sort,
-      setSort,
-      organicOnly,
-      setOrganicOnly,
-      maxPrice,
-      setMaxPrice,
-      activeFilters,
-      setActiveFilters,
-      resetFilters,
-      checkoutStep,
-      setCheckoutStep,
-      paymentMethod,
-      setPaymentMethod,
-      deliverySlot,
-      setDeliverySlot,
-      accountTab,
-      setAccountTab,
-    }),
-    [
-      drawer,
-      openDrawer,
-      closeDrawer,
-      toast,
-      showToast,
-      dismissToast,
-      megaMenuOpen,
-      location,
-      query,
-      recentSearches,
-      recordSearch,
-      sort,
-      organicOnly,
-      maxPrice,
-      activeFilters,
-      resetFilters,
-      checkoutStep,
-      paymentMethod,
-      deliverySlot,
-      accountTab,
-    ],
+  const completeDemoOrder = useCallback(
+    ({ number, total, purchasedIds }) => {
+      setOrder(number);
+      try {
+        localStorage.setItem(
+          STORAGE_KEYS.LAST_ORDER,
+          JSON.stringify({ number, total, date: new Date().toISOString() }),
+        );
+      } catch {
+        // Ignore storage write errors
+      }
+      setPurchased((prev) => [...new Set([...prev, ...purchasedIds])]);
+    },
+    [setPurchased],
   );
 
-  return <UIContext.Provider value={value}>{children}</UIContext.Provider>;
+  return (
+    <UIContext.Provider
+      value={{
+        drawer,
+        openDrawer,
+        closeDrawer,
+        toast,
+        showToast,
+        clearToast,
+        desktop,
+        sidebarCollapsed,
+        toggleSidebar,
+        expandSidebar,
+        assistantOpen,
+        assistantPinned,
+        setAssistantPinned,
+        assistantSeen,
+        toggleAssistant,
+        closeAssistant,
+        location,
+        setLocation,
+        accountTab,
+        setAccountTab,
+        recentSearches,
+        addRecentSearch,
+        paymentMethod,
+        setPaymentMethod,
+        deliverySlot,
+        setDeliverySlot,
+        checkoutStep,
+        setCheckoutStep,
+        order,
+        purchased,
+        completeDemoOrder,
+        headerRef,
+        headerHeight,
+      }}
+    >
+      {children}
+    </UIContext.Provider>
+  );
 }

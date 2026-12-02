@@ -1,9 +1,6 @@
 import Button from '@/components/ui/Button';
 import { useUI } from '@/hooks/useUI';
 
-/**
- * Newsletter signup bar at the bottom of the Home page.
- */
 export default function Newsletter() {
   const { showToast } = useUI();
 
@@ -30,7 +27,7 @@ export default function Newsletter() {
           placeholder="Enter your email address"
           className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-4 text-sm md:w-64"
         />
-        <Button type="submit" variant="primary">
+        <Button type="submit" className="bg-[#14532D] text-white">
           Subscribe
         </Button>
       </form>

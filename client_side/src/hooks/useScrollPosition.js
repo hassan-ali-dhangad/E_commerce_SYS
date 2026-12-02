@@ -1,20 +1,19 @@
 import { useEffect, useState } from 'react';
 
 /**
- * Track whether the page has scrolled past a vertical threshold.
- * @param {number} [threshold=30]
- * @returns {boolean}
+ * Track the current vertical scroll position of the window.
+ * @returns {number}
  */
-export function useScrollPosition(threshold = 30) {
-  const [scrolled, setScrolled] = useState(() =>
-    typeof window !== 'undefined' ? window.scrollY > threshold : false,
+export function useScrollPosition() {
+  const [scrollY, setScrollY] = useState(() =>
+    typeof window !== 'undefined' ? window.scrollY : 0,
   );
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > threshold);
+    const onScroll = () => setScrollY(window.scrollY);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, [threshold]);
+  }, []);
 
-  return scrolled;
+  return scrollY;
 }

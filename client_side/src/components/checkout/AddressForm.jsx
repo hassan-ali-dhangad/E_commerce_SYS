@@ -1,13 +1,5 @@
-const ADDRESS_FIELDS = [
-  'Full name',
-  'Phone number',
-  'Street address',
-  'City / district',
-];
+const ADDRESS_FIELDS = ['Full name', 'Phone number', 'Street address', 'City / district'];
 
-/**
- * Step 1 checkout delivery address form fields.
- */
 export default function AddressForm() {
   return (
     <div className="grid gap-4 md:grid-cols-2">

@@ -1,13 +1,10 @@
 import { useContext } from 'react';
 import { CartContext } from '@/context/CartContext';
 
-/**
- * Access cart state and actions from CartContext.
- */
 export function useCart() {
-  const context = useContext(CartContext);
-  if (!context) {
+  const ctx = useContext(CartContext);
+  if (!ctx) {
     throw new Error('useCart must be used within a CartProvider');
   }
-  return context;
+  return ctx;
 }

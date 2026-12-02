@@ -1,14 +1,21 @@
+export const trustBadges = [
+  ['truck', 'Fast, reliable delivery', 'At your door, on your schedule'],
+  ['leaf', 'Freshness guaranteed', 'Handpicked quality, every time'],
+  ['shield', 'Safe & secure payment', 'Pay your way, with confidence'],
+  ['headphones', 'Here for you, 24/7', 'Friendly help when you need it'],
+];
+
 export const customerReviews = [
-  {
-    name: 'Amina H.',
-    text: 'Everything arrived fresh and beautifully packed. My weekly grocery shop just got so much easier!',
-  },
-  {
-    name: 'Mohamed A.',
-    text: 'Great prices and delivery right on time. The fruits and vegetables are always excellent.',
-  },
-  {
-    name: 'Fatima S.',
-    text: 'Love the selection and the friendly service. Madino has become our family’s go-to supermarket.',
-  },
+  [
+    'Amina H.',
+    'Everything arrived fresh and beautifully packed. My weekly grocery shop just got so much easier!',
+  ],
+  [
+    'Mohamed A.',
+    'Great prices and delivery right on time. The fruits and vegetables are always excellent.',
+  ],
+  [
+    'Fatima S.',
+    'Love the selection and the friendly service. Madino has become our family’s go-to supermarket.',
+  ],
 ];

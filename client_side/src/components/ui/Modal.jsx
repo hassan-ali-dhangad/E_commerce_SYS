@@ -1,42 +1,49 @@
 import { useEffect, useRef } from 'react';
-import Icon from '@/components/ui/Icon';
 import { cn } from '@/utils/cn';
+import Icon from './Icon';
 
 /**
- * Accessible focus-trapped slide-over drawer modal.
- * @param {{
- *   open: boolean,
- *   title: string,
- *   side?: 'left'|'right',
- *   onClose: () => void,
- *   children: import('react').ReactNode
- * }} props
+ * Accessible slide-over dialog with focus trapping, Escape handling, and focus restoration.
  */
 export default function Modal({
-  open,
   title,
-  side = 'right',
   onClose,
   children,
+  titleId = 'modal-title',
+  maxWidth = 'max-w-md',
+  zIndex = 'z-50',
+  backdropClass = 'bg-black/40',
+  lockScroll = false,
+  animated = false,
+  headerClassName = 'mb-5 border-b border-gray-200 pb-4',
+  titleClassName = 'font-heading text-xl font-semibold',
+  closeButtonClassName = 'flex h-11 w-11 items-center justify-center',
 }) {
-  const dialogRef = useRef(null);
+  const ref = useRef(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
 
   useEffect(() => {
-    if (!open) return;
-    const previousFocus = document.activeElement;
-    const node = dialogRef.current;
+    const previous = document.activeElement;
+    const overflow = document.body.style.overflow;
+    if (lockScroll) {
+      document.body.style.overflow = 'hidden';
+    }
+
+    const node = ref.current;
     node?.querySelector('button,input,select')?.focus();
 
-    const handleKeyDown = (e) => {
+    const handleKey = (e) => {
       if (e.key === 'Escape') {
-        onClose();
+        closeRef.current();
       }
       if (e.key === 'Tab' && node) {
-        const focusable = node.querySelectorAll(
-          'button,input,select,a[href]',
+        const elements = node.querySelectorAll(
+          'button:not([disabled]),input:not([disabled]),select:not([disabled]),a[href]',
         );
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
+        if (!elements.length) return;
+        const first = elements[0];
+        const last = elements[elements.length - 1];
         if (e.shiftKey && document.activeElement === first) {
           e.preventDefault();
           last?.focus();
@@ -47,37 +54,39 @@ export default function Modal({
       }
     };
 
-    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', handleKey);
     return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      previousFocus?.focus();
+      if (lockScroll) {
+        document.body.style.overflow = overflow;
+      }
+      document.removeEventListener('keydown', handleKey);
+      previous?.focus?.();
     };
-  }, [open, onClose]);
-
-  if (!open) return null;
+  }, [lockScroll]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40" onClick={onClose}>
+    <div className={cn('fixed inset-0', zIndex, backdropClass)} onClick={onClose}>
       <div
-        ref={dialogRef}
+        ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="drawer-title"
+        aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          'absolute bottom-0 top-0 flex w-full max-w-md flex-col overflow-y-auto bg-white p-6 shadow-2xl',
-          side === 'left' ? 'left-0' : 'right-0',
+          'absolute inset-y-0 right-0 flex w-full flex-col overflow-y-auto bg-white p-6 shadow-2xl',
+          maxWidth,
+          animated && 'animate-[assistant-enter_.25s_ease-out]',
         )}
       >
-        <div className="mb-5 flex items-center justify-between border-b border-gray-200 pb-4">
-          <h2 id="drawer-title" className="font-heading text-xl font-semibold">
+        <div className={cn('flex items-center justify-between', headerClassName)}>
+          <h2 id={titleId} className={titleClassName}>
             {title}
           </h2>
           <button
             type="button"
-            aria-label="Close dialog"
-            className="flex h-11 w-11 items-center justify-center"
+            aria-label={`Close ${title}`}
             onClick={onClose}
+            className={closeButtonClassName}
           >
             <Icon name="close" />
           </button>

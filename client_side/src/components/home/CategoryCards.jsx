@@ -1,17 +1,14 @@
 import { useNavigate } from 'react-router-dom';
 import Icon from '@/components/ui/Icon';
-import ImageWithFallback from '@/components/ui/ImageWithFallback';
-import { getCategoryRoute } from '@/constants/routes';
+import Image from '@/components/ui/Image';
+import { getCategoryPath } from '@/constants/routes';
 import { departments } from '@/data/categories';
 import { useUI } from '@/hooks/useUI';
-import { getImageUrl } from '@/utils/formatPrice';
+import { photo } from '@/utils/productHelpers';
 
-/**
- * Eight-card "Shop by category" grid with "Explore all" drawer trigger.
- */
 export default function CategoryCards() {
+  const { openDrawer } = useUI();
   const navigate = useNavigate();
-  const { openDrawer, resetFilters } = useUI();
 
   return (
     <section className="mt-8">
@@ -20,9 +17,7 @@ export default function CategoryCards() {
           <p className="text-xs font-semibold tracking-widest text-green-800">
             ONE STORE. ENDLESS POSSIBILITIES.
           </p>
-          <h2 className="mt-1 font-heading text-2xl font-bold">
-            Shop by category
-          </h2>
+          <h2 className="mt-1 font-heading text-2xl font-bold">Shop by category</h2>
         </div>
         <button
           type="button"
@@ -38,16 +33,13 @@ export default function CategoryCards() {
           <button
             key={dept.name}
             type="button"
-            onClick={() => {
-              resetFilters();
-              navigate(getCategoryRoute(dept.name));
-            }}
+            onClick={() => navigate(getCategoryPath(dept.name))}
             className="group relative min-h-52 overflow-hidden rounded-2xl text-left shadow-sm transition-transform duration-200 hover:-translate-y-1 md:min-h-60"
           >
-            <ImageWithFallback
-              src={getImageUrl(dept.image, 600)}
-              alt={dept.name}
+            <Image
               lazy
+              src={photo(dept.image, 600)}
+              alt={dept.name}
               className="absolute inset-0 h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
             />
             <span className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />

@@ -6,33 +6,26 @@ import Button from '@/components/ui/Button';
 import Icon from '@/components/ui/Icon';
 import { ROUTES } from '@/constants/routes';
 import { useCart } from '@/hooks/useCart';
-import { useUI } from '@/hooks/useUI';
 
-/**
- * Shopping cart page showing cart items, summary, promo input, or empty basket state.
- */
 export default function CartPage() {
+  const { cartItems, count } = useCart();
   const navigate = useNavigate();
-  const { cartProducts, count } = useCart();
-  const { resetFilters } = useUI();
 
   return (
     <>
       <h1 className="mb-6 font-heading text-3xl font-semibold">
         Shopping cart{' '}
-        <span className="text-lg font-normal text-gray-600">
-          ({count} items)
-        </span>
+        <span className="text-lg font-normal text-gray-600">({count} items)</span>
       </h1>
 
-      {count > 0 ? (
+      {count ? (
         <div className="grid gap-6 lg:grid-cols-[1fr_350px]">
           <div className="rounded-xl bg-white px-5">
-            {cartProducts.map((product) => (
-              <CartItem key={product.id} product={product} />
+            {cartItems.map(({ product, quantity }) => (
+              <CartItem key={product.id} product={product} quantity={quantity} />
             ))}
           </div>
-          <CartSummary showCheckoutControls />
+          <CartSummary showActions />
         </div>
       ) : (
         <div className="rounded-xl bg-white p-16 text-center">
@@ -44,11 +37,8 @@ export default function CartPage() {
             Fill it with your everyday favorites.
           </p>
           <Button
-            variant="yellow"
-            onClick={() => {
-              resetFilters();
-              navigate(ROUTES.PRODUCTS);
-            }}
+            className="bg-[#FFD814]"
+            onClick={() => navigate(ROUTES.PRODUCTS)}
           >
             Start shopping
           </Button>
