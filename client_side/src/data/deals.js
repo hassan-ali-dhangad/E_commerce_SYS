@@ -2,6 +2,14 @@ import { photo } from '@/utils/productHelpers';
 
 export const heroSlides = [
   {
+    title: 'Sofa Sale.\nUp to 50% Off.',
+    eyebrow: 'FURNITURE FOR EVERY HOME',
+    text: 'Discover the latest furniture trends and find your perfect match for every room in your home.',
+    category: 'Furniture',
+    image: '/images/sofa.jpg',
+    offer: 'Sofas from $499',
+  },
+   {
     title: 'Fresh Groceries\nDelivered.',
     eyebrow: 'FARM-FRESH FAVORITES, EVERY DAY',
     text: 'Fresh food. Fair prices. All your daily essentials, delivered right to your door.',
